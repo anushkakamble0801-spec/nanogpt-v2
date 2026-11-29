@@ -18,3 +18,5 @@ frontend/dist/
 
 # Temporary files
 *.log
+
+.venv312/

@@ -1,11 +1,23 @@
 
 from fastapi import FastAPI
+from pydantic import BaseModel, Field
+
+from app.model_service import GPTModelService
 
 app = FastAPI(
     title="NanoGPT API",
-    description="Backend API for NanoGPT text generation",
+    description="API for Shakespeare-style text generation",
     version="1.0.0"
 )
+
+# Load the GPT model once when the application starts
+gpt_service = GPTModelService()
+class GenerateRequest(BaseModel):
+    prompt: str = Field(default="", max_length=128)
+    max_new_tokens: int = Field(default=200, ge=1, le=500)
+    temperature: float = Field(default=0.8, gt=0, le=2)
+    top_k: int = Field(default=10, ge=1, le=65)
+
 
 @app.get("/")
 def home():
@@ -13,9 +25,26 @@ def home():
         "message": "Welcome to NanoGPT API"
     }
 
+
 @app.get("/health")
 def health_check():
     return {
         "status": "healthy",
-        "project": "NanoGPT-v2"
+        "project": "NanoGPT-v2",
+        "device": gpt_service.device
+    }
+@app.post("/generate")
+def generate_text(request: GenerateRequest):
+
+    generated_text = gpt_service.generate(
+        prompt=request.prompt,
+        max_new_tokens=request.max_new_tokens,
+        temperature=request.temperature,
+        top_k=request.top_k
+    )
+
+    return {
+        "prompt": request.prompt,
+        "generated_text": generated_text,
+        "model": "NanoGPT-v2"
     }
