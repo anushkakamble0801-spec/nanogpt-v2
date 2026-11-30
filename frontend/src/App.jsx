@@ -1,121 +1,207 @@
+
 import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
 import './App.css'
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [prompt, setPrompt] = useState('ROMEO:')
+  const [maxTokens, setMaxTokens] = useState(200)
+  const [temperature, setTemperature] = useState(0.8)
+  const [topK, setTopK] = useState(10)
 
+
+  const [generatedText, setGeneratedText] = useState('')
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState('')
+const handleGenerate = async () => {
+  setIsLoading(true)
+  setError('')
+  setGeneratedText('')
+
+  try {
+    const response = await fetch('http://127.0.0.1:8000/generate', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        prompt: prompt,
+        max_new_tokens: maxTokens,
+        temperature: temperature,
+        top_k: topK,
+      }),
+    })
+
+    if (!response.ok) {
+      throw new Error('Failed to generate text.')
+    }
+
+    const data = await response.json()
+    setGeneratedText(data.generated_text)
+  } catch (err) {
+    setError(err.message || 'Something went wrong.')
+  } finally {
+    setIsLoading(false)
+  }
+}
   return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brand-icon">N</div>
+
+          <span>nano<span className="brand-accent">GPT</span></span>
+        </div>
+
+        <div className="sidebar-label">WORKSPACE</div>
+        <button className="nav-item active">✳ Text Generation</button>
+
+        <div className="sidebar-bottom">
+          <div className="model-status">
+            <span className="status-dot" />
+            <div>
+              <strong>Model connected</strong>
+              <small>Shakespeare GPT</small>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <main className="main-content">
+        <header className="topbar">
+          <span>Workspace / Text Generation</span>
+          <span className="version">NANOGPT V2.0</span>
+        </header>
+
+        <section className="workspace">
+          <div className="page-heading">
+            <div>
+              <div className="eyebrow">YOUR PERSONAL LANGUAGE MODEL</div>
+              <h1>Text Generation Studio</h1>
+              <p>Experiment with your own GPT model, one token at a time.</p>
+            </div>
+            <div className="model-badge">
+              <span className="status-dot" /> GPT · 65 tokens
+            </div>
+          </div>
+
+          <div className="editor-card">
+            <div className="card-heading">
+              <div>
+                <h2>Input prompt</h2>
+                <p>Give your model a starting point.</p>
+              </div>
+              <span className="step-label">01 / INPUT</span>
+            </div>
+
+            <textarea
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              placeholder="Start writing something..."
+              maxLength={128}
+            />
+
+            <div className="editor-footer">
+              <span>{prompt.length} / 128 characters</span>
+              <span>Character-level tokenizer</span>
+            </div>
+          </div>
+
+          <div className="editor-card settings-card">
+            <div className="card-heading">
+              <div>
+                <h2>Generation settings</h2>
+                <p>Adjust how your model generates text.</p>
+              </div>
+              <span className="step-label">02 / CONFIGURE</span>
+            </div>
+
+            <div className="settings-grid">
+              <label>
+                <span>Max new tokens <strong>{maxTokens}</strong></span>
+                <input
+                  type="range"
+                  min="1"
+                  max="500"
+                  value={maxTokens}
+                  onChange={(e) => setMaxTokens(Number(e.target.value))}
+                />
+              </label>
+
+              <label>
+                <span>Temperature <strong>{temperature.toFixed(1)}</strong></span>
+                <input
+                  type="range"
+                  min="0.1"
+                  max="2"
+                  step="0.1"
+                  value={temperature}
+                  onChange={(e) => setTemperature(Number(e.target.value))}
+                />
+              </label>
+
+              <label>
+                <span>Top K <strong>{topK}</strong></span>
+                <input
+                  type="range"
+                  min="1"
+                  max="65"
+                  value={topK}
+                  onChange={(e) => setTopK(Number(e.target.value))}
+                />
+              </label>
+            </div>
+          </div>
+
+          <div className="output-card">
+            <div className="card-heading">
+              <div>
+                <h2>Generated output</h2>
+                <p>Your model's response will appear here.</p>
+              </div>
+              <span className="step-label">03 / OUTPUT</span>
+            </div>
+
+            <div className="output-placeholder">
+  {isLoading ? (
     <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
+      <span className="output-symbol">⏳</span>
+      <p>Your model is thinking...</p>
+      <small>Generating text using your trained GPT model.</small>
     </>
+  ) : error ? (
+    <>
+      <span className="output-symbol">⚠️</span>
+      <p>{error}</p>
+    </>
+  ) : generatedText ? (
+    <div className="generated-text">
+      <pre>{generatedText}</pre>
+    </div>
+  ) : (
+    <>
+      <span className="output-symbol">✳</span>
+      <p>Your generated text will appear here.</p>
+      <small>Enter a prompt and run your model to begin.</small>
+    </>
+  )}
+</div>
+
+            <button
+  className="generate-button"
+  onClick={handleGenerate}
+  disabled={isLoading}
+>
+  {isLoading ? 'Generating...' : 'Generate text'}
+  <span>{isLoading ? '⏳' : '↗'}</span>
+</button>
+          </div>
+
+          <footer className="page-footer">
+            Built from scratch · Powered by PyTorch
+          </footer>
+        </section>
+      </main>
+    </div>
   )
 }
 
