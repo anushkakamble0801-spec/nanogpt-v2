@@ -12,10 +12,21 @@ function App() {
   const [generatedText, setGeneratedText] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
+  const [copied, setCopied] = useState(false)
+
+
 const handleGenerate = async () => {
+  // Validate prompt
+  if (!prompt.trim()) {
+    setError('Please enter a prompt before generating text.')
+    setGeneratedText('')
+    return
+  }
+
   setIsLoading(true)
   setError('')
   setGeneratedText('')
+  setCopied(false)
 
   try {
     const response = await fetch('http://127.0.0.1:8000/generate', {
@@ -31,18 +42,52 @@ const handleGenerate = async () => {
       }),
     })
 
+    const data = await response.json()
+
     if (!response.ok) {
-      throw new Error('Failed to generate text.')
+      throw new Error(data.detail || 'Text generation failed.')
     }
 
-    const data = await response.json()
+    if (!data.generated_text) {
+      throw new Error('The model returned an empty response.')
+    }
+
     setGeneratedText(data.generated_text)
+
   } catch (err) {
-    setError(err.message || 'Something went wrong.')
+    if (err instanceof TypeError) {
+      setError('Cannot connect to the backend. Please check whether your server is running.')
+    } else {
+      setError(err.message || 'Something went wrong.')
+    }
   } finally {
     setIsLoading(false)
   }
 }
+
+
+// Copy generated text
+const handleCopy = async () => {
+  try {
+    await navigator.clipboard.writeText(generatedText)
+    setCopied(true)
+
+    setTimeout(() => {
+      setCopied(false)
+    }, 2000)
+
+  } catch (err) {
+    setError('Unable to copy text.')
+  }
+}
+
+// Clear generated text
+const handleClear = () => {
+  setGeneratedText('')
+  setError('')
+  setCopied(false)
+}
+
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -154,20 +199,50 @@ const handleGenerate = async () => {
 
           <div className="output-card">
             <div className="card-heading">
-              <div>
-                <h2>Generated output</h2>
-                <p>Your model's response will appear here.</p>
-              </div>
-              <span className="step-label">03 / OUTPUT</span>
-            </div>
+  <div>
+    <h2>Generated output</h2>
+    <p>Your model's response will appear here.</p>
+  </div>
+
+  <div className="output-actions">
+    {generatedText && (
+      <>
+        <button
+          className="utility-button"
+          onClick={handleCopy}
+        >
+          {copied ? '✓ Copied!' : 'Copy output'}
+        </button>
+
+        <button
+          className="utility-button"
+          onClick={handleClear}
+        >
+          Clear
+        </button>
+      </>
+    )}
+
+    <span className="step-label">03 / OUTPUT</span>
+  </div>
+</div>
 
             <div className="output-placeholder">
   {isLoading ? (
-    <>
-      <span className="output-symbol">⏳</span>
-      <p>Your model is thinking...</p>
-      <small>Generating text using your trained GPT model.</small>
-    </>
+  <div className="loading-state">
+    <div className="loading-spinner"></div>
+
+    <p className="loading-title">Generating text...</p>
+
+    <small className="loading-subtitle">
+      Your Shakespeare GPT is thinking
+      <span className="loading-dots">
+        <span>.</span>
+        <span>.</span>
+        <span>.</span>
+      </span>
+    </small>
+  </div>
   ) : error ? (
     <>
       <span className="output-symbol">⚠️</span>
