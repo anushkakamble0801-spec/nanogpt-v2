@@ -8,160 +8,166 @@ function App() {
   const [temperature, setTemperature] = useState(0.8)
   const [topK, setTopK] = useState(10)
 
-
   const [generatedText, setGeneratedText] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
 
+  const handleGenerate = async () => {
+    if (!prompt.trim()) {
+      setError('Please enter a prompt before generating text.')
+      setGeneratedText('')
+      return
+    }
 
-const handleGenerate = async () => {
-  // Validate prompt
-  if (!prompt.trim()) {
-    setError('Please enter a prompt before generating text.')
+    setIsLoading(true)
+    setError('')
     setGeneratedText('')
-    return
+    setCopied(false)
+
+    try {
+      const response = await fetch('/api/generate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          prompt,
+          max_new_tokens: maxTokens,
+          temperature,
+          top_k: topK,
+        }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.detail || 'Text generation failed.')
+      }
+
+      if (!data.generated_text) {
+        throw new Error('The model returned an empty response.')
+      }
+
+      setGeneratedText(data.generated_text)
+    } catch (err) {
+      if (err instanceof TypeError) {
+        setError('Cannot connect to the backend. Check that the server is running.')
+      } else {
+        setError(err.message || 'Something went wrong.')
+      }
+    } finally {
+      setIsLoading(false)
+    }
   }
 
-  setIsLoading(true)
-  setError('')
-  setGeneratedText('')
-
-  try {
-    const response = await fetch('/api/generate', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        prompt: prompt,
-        max_new_tokens: maxTokens,
-        temperature: temperature,
-        top_k: topK,
-      }),
-    })
-
-    const data = await response.json()
-
-    if (!response.ok) {
-      throw new Error(data.detail || 'Text generation failed.')
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(generatedText)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setError('Unable to copy text.')
     }
-
-    if (!data.generated_text) {
-      throw new Error('The model returned an empty response.')
-    }
-
-    setGeneratedText(data.generated_text)
-
-  } catch (err) {
-    if (err instanceof TypeError) {
-      setError('Cannot connect to the backend. Please check whether your server is running.')
-    } else {
-      setError(err.message || 'Something went wrong.')
-    }
-  } finally {
-    setIsLoading(false)
   }
-}
 
-
-// Copy generated text
-const handleCopy = async () => {
-  try {
-    await navigator.clipboard.writeText(generatedText)
-    setCopied(true)
-
-    setTimeout(() => {
-      setCopied(false)
-    }, 2000)
-
-  } catch (err) {
-    setError('Unable to copy text.')
+  const handleClear = () => {
+    setGeneratedText('')
+    setError('')
+    setCopied(false)
   }
-}
-
-// Clear generated text
-const handleClear = () => {
-  setGeneratedText('')
-  setError('')
-  setCopied(false)
-}
 
   return (
     <div className="app-shell">
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-icon">N</div>
-
-          <span>nano<span className="brand-accent">GPT</span></span>
+          <div className="brand-mark">n</div>
+          <span>nano<span className="brand-light">GPT</span></span>
         </div>
 
-        <div className="sidebar-label">WORKSPACE</div>
-        <button className="nav-item active">✳ Text Generation</button>
+        <div className="sidebar-section">
+          <span className="sidebar-label">WORKSPACE</span>
+          <div className="nav-item active">
+            <span className="nav-icon">⌘</span>
+            Text generation
+          </div>
+        </div>
 
         <div className="sidebar-bottom">
-          <div className="model-status">
+          <div className="connection-card">
             <span className="status-dot" />
             <div>
-              <strong>Model connected</strong>
+              <strong>Model online</strong>
               <small>Shakespeare GPT</small>
             </div>
           </div>
+          <div className="sidebar-version">nanoGPT · v2.0</div>
         </div>
       </aside>
 
       <main className="main-content">
         <header className="topbar">
-          <span>Workspace / Text Generation</span>
-          <span className="version">NANOGPT V2.0</span>
+          <div className="breadcrumb">
+            Workspace <span>/</span> Text generation
+          </div>
+          <div className="topbar-label">MODEL PLAYGROUND</div>
         </header>
 
-        <section className="workspace">
-          <div className="page-heading">
+        <div className="workspace">
+          <section className="page-heading">
             <div>
-              <div className="eyebrow">YOUR PERSONAL LANGUAGE MODEL</div>
-              <h1>Text Generation Studio</h1>
-              <p>Experiment with your own GPT model, one token at a time.</p>
+              <div className="eyebrow">LANGUAGE MODEL PLAYGROUND</div>
+              <h1>Text generation</h1>
+              <p>
+                Explore what your GPT model can create.
+                Experiment with prompts and generation parameters.
+              </p>
             </div>
-            <div className="model-badge">
-              <span className="status-dot" /> GPT · 65 tokens
-            </div>
-          </div>
 
-          <div className="editor-card">
-            <div className="card-heading">
+            <div className="model-tag">
+              <span className="status-dot" />
+              Shakespeare GPT
+            </div>
+          </section>
+
+          <section className="panel prompt-panel">
+            <div className="section-heading">
               <div>
+                <span className="section-number">01</span>
                 <h2>Input prompt</h2>
-                <p>Give your model a starting point.</p>
               </div>
-              <span className="step-label">01 / INPUT</span>
+              <span className="section-caption">YOUR STARTING TEXT</span>
             </div>
 
             <textarea
+              className="prompt-input"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
-              placeholder="Start writing something..."
+              placeholder="Enter a prompt to begin..."
               maxLength={128}
             />
 
-            <div className="editor-footer">
-              <span>{prompt.length} / 128 characters</span>
+            <div className="input-footer">
               <span>Character-level tokenizer</span>
+              <span>{prompt.length} / 128</span>
             </div>
-          </div>
+          </section>
 
-          <div className="editor-card settings-card">
-            <div className="card-heading">
+          <section className="panel settings-panel">
+            <div className="section-heading">
               <div>
-                <h2>Generation settings</h2>
-                <p>Adjust how your model generates text.</p>
+                <span className="section-number">02</span>
+                <h2>Generation parameters</h2>
               </div>
-              <span className="step-label">02 / CONFIGURE</span>
+              <span className="section-caption">MODEL CONFIGURATION</span>
             </div>
 
             <div className="settings-grid">
-              <label>
-                <span>Max new tokens <strong>{maxTokens}</strong></span>
+              <label className="setting">
+                <div className="setting-heading">
+                  <span>Maximum tokens</span>
+                  <strong>{maxTokens}</strong>
+                </div>
                 <input
                   type="range"
                   min="1"
@@ -169,10 +175,17 @@ const handleClear = () => {
                   value={maxTokens}
                   onChange={(e) => setMaxTokens(Number(e.target.value))}
                 />
+                <div className="range-labels">
+                  <span>1</span>
+                  <span>500</span>
+                </div>
               </label>
 
-              <label>
-                <span>Temperature <strong>{temperature.toFixed(1)}</strong></span>
+              <label className="setting">
+                <div className="setting-heading">
+                  <span>Temperature</span>
+                  <strong>{temperature.toFixed(1)}</strong>
+                </div>
                 <input
                   type="range"
                   min="0.1"
@@ -181,10 +194,17 @@ const handleClear = () => {
                   value={temperature}
                   onChange={(e) => setTemperature(Number(e.target.value))}
                 />
+                <div className="range-labels">
+                  <span>0.1</span>
+                  <span>2.0</span>
+                </div>
               </label>
 
-              <label>
-                <span>Top K <strong>{topK}</strong></span>
+              <label className="setting">
+                <div className="setting-heading">
+                  <span>Top K</span>
+                  <strong>{topK}</strong>
+                </div>
                 <input
                   type="range"
                   min="1"
@@ -192,88 +212,76 @@ const handleClear = () => {
                   value={topK}
                   onChange={(e) => setTopK(Number(e.target.value))}
                 />
+                <div className="range-labels">
+                  <span>1</span>
+                  <span>65</span>
+                </div>
               </label>
             </div>
-          </div>
+          </section>
 
-          <div className="output-card">
-            <div className="card-heading">
-  <div>
-    <h2>Generated output</h2>
-    <p>Your model's response will appear here.</p>
-  </div>
+          <section className="panel output-panel">
+            <div className="section-heading">
+              <div>
+                <span className="section-number">03</span>
+                <h2>Generated output</h2>
+              </div>
 
-  <div className="output-actions">
-    {generatedText && (
-      <>
-        <button
-          className="utility-button"
-          onClick={handleCopy}
-        >
-          {copied ? '✓ Copied!' : 'Copy output'}
-        </button>
+              {generatedText && (
+                <div className="output-actions">
+                  <button className="text-button" onClick={handleCopy}>
+                    {copied ? 'Copied ✓' : 'Copy output'}
+                  </button>
+                  <button className="text-button muted-button" onClick={handleClear}>
+                    Clear
+                  </button>
+                </div>
+              )}
+            </div>
 
-        <button
-          className="utility-button"
-          onClick={handleClear}
-        >
-          Clear
-        </button>
-      </>
-    )}
+            <div className={`output-content ${generatedText ? 'has-output' : ''}`}>
+              {isLoading ? (
+                <div className="loading-state">
+                  <div className="loading-spinner" />
+                  <p>Generating text</p>
+                  <span>Your model is processing the prompt...</span>
+                </div>
+              ) : error ? (
+                <div className="empty-state error-state">
+                  <span className="empty-icon">!</span>
+                  <p>{error}</p>
+                </div>
+              ) : generatedText ? (
+                <pre className="generated-text">{generatedText}</pre>
+              ) : (
+                <div className="empty-state">
+                  <span className="empty-icon">Aa</span>
+                  <p>Your generated text will appear here.</p>
+                  <span>Enter a prompt above and generate your first output.</span>
+                </div>
+              )}
+            </div>
 
-    <span className="step-label">03 / OUTPUT</span>
-  </div>
-</div>
-
-            <div className="output-placeholder">
-  {isLoading ? (
-  <div className="loading-state">
-    <div className="loading-spinner"></div>
-
-    <p className="loading-title">Generating text...</p>
-
-    <small className="loading-subtitle">
-      Your Shakespeare GPT is thinking
-      <span className="loading-dots">
-        <span>.</span>
-        <span>.</span>
-        <span>.</span>
-      </span>
-    </small>
-  </div>
-  ) : error ? (
-    <>
-      <span className="output-symbol">⚠️</span>
-      <p>{error}</p>
-    </>
-  ) : generatedText ? (
-    <div className="generated-text">
-      <pre>{generatedText}</pre>
-    </div>
-  ) : (
-    <>
-      <span className="output-symbol">✳</span>
-      <p>Your generated text will appear here.</p>
-      <small>Enter a prompt and run your model to begin.</small>
-    </>
-  )}
-</div>
-
-            <button
-  className="generate-button"
-  onClick={handleGenerate}
-  disabled={isLoading}
->
-  {isLoading ? 'Generating...' : 'Generate text'}
-  <span>{isLoading ? '⏳' : '↗'}</span>
-</button>
-          </div>
+            <div className="generate-row">
+              <span className="generate-note">
+                Powered by your locally trained GPT model
+              </span>
+              <button
+                className="generate-button"
+                onClick={handleGenerate}
+                disabled={isLoading}
+              >
+                {isLoading ? 'Generating...' : 'Generate text'}
+                <span>↗</span>
+              </button>
+            </div>
+          </section>
 
           <footer className="page-footer">
-            Built from scratch · Powered by PyTorch
+            <span>nanoGPT-v2</span>
+            <span>Built with PyTorch · FastAPI · React</span>
           </footer>
-        </section>
+        </div>
       </main>
     </div>
   )

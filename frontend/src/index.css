@@ -1,8 +1,8 @@
 
 :root {
-  font-family: Inter, system-ui, -apple-system, sans-serif;
-  color: #eeeaf4;
-  background: #101014;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #292a2d;
+  background: #f7f7f5;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -11,6 +11,11 @@
 
 * {
   box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  min-height: 100%;
 }
 
 body {
